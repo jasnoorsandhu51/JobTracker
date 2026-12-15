@@ -8,6 +8,7 @@ import {
     createColumnHelper,
 } from '@tanstack/react-table'
 import { loadApplications as loadApps, createApplication, updateApplication, deleteApplication } from './actions'
+import { ALL_STATUSES, applicationsToCsv, downloadCsv, filterApplications } from './tableUtils'
 
 const easterEggs = [
     "The 'Submit' button is your new best friend.",
@@ -52,13 +53,13 @@ type Application = {
     link?: string
     tags?: string[]
     notes: string
-    custom_fields?: Record<string, any>
+    custom_fields?: Record<string, string>
     user_id?: string
 }
 
 const columnHelper = createColumnHelper<Application>()
 
-export default function JobTrackerTable({ userId }: { userId: string }) {
+export default function JobTrackerTable() {
     const [apps, setApps] = useState<Application[]>([])
     const [newRow, setNewRow] = useState<Application>({
         company: '',
@@ -68,7 +69,6 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
         notes: '',
         custom_fields: {},
     })
-    const [editingId, setEditingId] = useState<string | null>(null)
     const [showError, setShowError] = useState(false)
     const [expandedNotes, setExpandedNotes] = useState<{ id: string; company: string; role: string; notes: string } | null>(null)
     const [editedNotes, setEditedNotes] = useState('')
@@ -86,6 +86,21 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
     const [hoveredStatus, setHoveredStatus] = useState<string | null>(null)
     const [isScrolling, setIsScrolling] = useState(false)
     const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+    const [searchQuery, setSearchQuery] = useState('')
+    const [statusFilter, setStatusFilter] = useState(ALL_STATUSES)
+    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+
+    const filteredApps = useMemo(
+        () => filterApplications(apps, searchQuery, statusFilter),
+        [apps, searchQuery, statusFilter]
+    )
+    const isFiltering = searchQuery.trim() !== '' || statusFilter !== ALL_STATUSES
+
+    const handleExportCsv = () => {
+        const csv = applicationsToCsv(filteredApps, customColumns)
+        const date = new Date().toISOString().split('T')[0]
+        downloadCsv(csv, `job-applications-${date}.csv`)
+    }
 
     // Generate dynamic columns based on core + custom columns
     const columns = useMemo(() => {
@@ -133,7 +148,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
     }, [customColumns])
 
     const table = useReactTable({
-        data: apps,
+        data: filteredApps,
         columns,
         getCoreRowModel: getCoreRowModel(),
     })
@@ -187,7 +202,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
         }, 1500) // 1.5 second debounce
     }, [])
 
-    const handleCellEdit = (id: string, field: keyof Application, value: any) => {
+    const handleCellEdit = (id: string, field: keyof Application, value: string) => {
         // Update editing data
         setEditingData(prev => ({
             ...prev,
@@ -377,6 +392,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
 
     const handleDelete = async (id: string) => {
         if (!id) return
+        setPendingDeleteId(null)
 
         const result = await deleteApplication(id)
 
@@ -505,7 +521,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                                 paddingLeft: '28px',
                                 paddingRight: '20px'
                             }}
-                            onScroll={(e) => {
+                            onScroll={() => {
                                 setIsScrolling(true)
                                 if (scrollTimeoutRef.current) {
                                     clearTimeout(scrollTimeoutRef.current)
@@ -594,7 +610,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                                                 <p className="text-xs mt-1">Add one below to get started</p>
                                             </div>
                                         ) : (
-                                            customColumns.map((col, index) => (
+                                            customColumns.map((col) => (
                                                 <div
                                                     key={col.id}
                                                     draggable
@@ -756,9 +772,59 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                     >
                         Insert Entry
                     </button>
-                    <span className="text-sm text-gray-400">{apps.length} applications</span>
+                    <span className="text-sm text-gray-400">
+                        {isFiltering ? `${filteredApps.length} of ${apps.length}` : apps.length} applications
+                    </span>
                 </div>
             </div>
+
+            {activeTab === 'applications' && (
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[220px] max-w-md">
+                        <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                        </svg>
+                        <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Search company, position, notes…"
+                            aria-label="Search applications"
+                            className="w-full pl-9 pr-3 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-200 placeholder-gray-500 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                        />
+                    </div>
+                    <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        aria-label="Filter by status"
+                        className="px-3 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-200 focus:border-purple-500 focus:outline-none"
+                    >
+                        {[ALL_STATUSES, 'Applied', 'Interview', 'Offer', 'Rejected'].map((s) => (
+                            <option key={s} value={s} className="bg-black">
+                                {s === ALL_STATUSES ? 'All statuses' : s}
+                            </option>
+                        ))}
+                    </select>
+                    {isFiltering && (
+                        <button
+                            onClick={() => {
+                                setSearchQuery('')
+                                setStatusFilter(ALL_STATUSES)
+                            }}
+                            className="text-sm text-gray-400 hover:text-white transition-colors"
+                        >
+                            Clear filters
+                        </button>
+                    )}
+                    <button
+                        onClick={handleExportCsv}
+                        disabled={filteredApps.length === 0}
+                        className="ml-auto px-4 py-2 text-sm border border-white/10 hover:border-purple-500/50 text-gray-300 hover:text-white rounded-lg transition-colors font-medium disabled:opacity-40 disabled:hover:border-white/10"
+                    >
+                        Export CSV
+                    </button>
+                </div>
+            )}
 
             {activeTab === 'applications' ? (
 
@@ -768,7 +834,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                             <thead className="bg-white/5 border-b border-white/10">
                                 <tr>
                                     {table.getHeaderGroups().map((headerGroup) =>
-                                        headerGroup.headers.map((header, idx, arr) => (
+                                        headerGroup.headers.map((header) => (
                                             <th
                                                 key={header.id}
                                                 className="px-4 py-3 text-left text-sm font-medium text-gray-300"
@@ -798,6 +864,13 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                                     <tr>
                                         <td colSpan={table.getAllLeafColumns().length + 1} className="text-center py-12 text-gray-500">
                                             <p>No applications yet. Start by adding one above!</p>
+                                        </td>
+                                    </tr>
+                                )}
+                                {apps.length > 0 && filteredApps.length === 0 && (
+                                    <tr>
+                                        <td colSpan={table.getAllLeafColumns().length + 1} className="text-center py-12 text-gray-500">
+                                            <p>No applications match your filters.</p>
                                         </td>
                                     </tr>
                                 )}
@@ -877,15 +950,33 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                                             )
                                         })}
                                         <td className="px-4 py-3">
-                                            <button
-                                                onClick={() => handleDelete(row.original.id!)}
-                                                className="text-red-400 hover:text-red-300 transition-colors"
-                                                title="Delete"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
+                                            {pendingDeleteId === row.original.id ? (
+                                                <div className="flex items-center gap-2 text-xs">
+                                                    <button
+                                                        onClick={() => handleDelete(row.original.id!)}
+                                                        className="text-red-400 hover:text-red-300 font-medium transition-colors"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setPendingDeleteId(null)}
+                                                        className="text-gray-400 hover:text-white transition-colors"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    onClick={() => setPendingDeleteId(row.original.id!)}
+                                                    className="text-red-400 hover:text-red-300 transition-colors"
+                                                    title="Delete"
+                                                    aria-label={`Delete ${row.original.company} application`}
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -944,7 +1035,7 @@ export default function JobTrackerTable({ userId }: { userId: string }) {
                                             />
                                         </td>
                                         {/* Custom Column Inputs */}
-                                        {customColumns.map((col, idx, arr) => (
+                                        {customColumns.map((col) => (
                                             <td key={col.id} className="px-4 py-3">
                                                 <input
                                                     type="text"
