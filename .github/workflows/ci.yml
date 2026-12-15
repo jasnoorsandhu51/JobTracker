@@ -37,11 +37,8 @@ jobs:
         run: npm run measure:autosave
 
       - name: Build
+        # No Supabase keys needed: the server reads them when it starts.
         run: npm run build
-        env:
-          # The build only needs these to exist; CI never talks to Supabase.
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
 
       - name: Upload coverage report
         if: always()
@@ -50,3 +47,58 @@ jobs:
           name: coverage
           path: coverage/
           retention-days: 14
+
+  docker:
+    name: Docker image build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: job-tracker:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image size
+        run: docker image ls job-tracker:ci --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+
+      - name: Start container
+        # Keys are read when the server starts; these are throwaway values,
+        # so nothing here talks to a real Supabase project.
+        run: |
+          docker run -d --name app -p 3000:3000 \
+            -e NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 \
+            -e NEXT_PUBLIC_SUPABASE_ANON_KEY=ci-test-key \
+            job-tracker:ci
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://localhost:3000/login && exit 0
+            sleep 1
+          done
+          docker logs app
+          exit 1
+
+      - name: Smoke test
+        run: |
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$1")
+            echo "$1 -> $code (want $2)"
+            [ "$code" = "$2" ]
+          }
+          check / 200
+          check /login 200
+          check /signup 200
+          # Logged-out visitors are redirected, which proves the server-side
+          # Supabase client got its keys at runtime.
+          check /dashboard 307
+          [ "$(docker inspect -f '{{.Config.User}}' app)" = "nextjs" ] && echo "runs as non-root user"
+
+      - name: Container logs
+        if: always()
+        run: docker logs app || true

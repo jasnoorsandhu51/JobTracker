@@ -29,7 +29,7 @@ A modern job application tracking system built with Next.js, Supabase, and Tailw
 - Environment variables:
   ```env
   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your_anon_key
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
   ```
 
 ### Installation
@@ -47,6 +47,25 @@ npm start
 ```
 
 Open [http://localhost:3000](http://localhost:3000) to view the app.
+
+### Testing
+
+```bash
+npm test                  # Vitest unit tests
+npm run coverage          # with a coverage report in coverage/
+npm run measure:autosave  # auto-save write reduction over simulated sessions
+```
+
+CI (GitHub Actions) runs lint, type-check, the tests and a production build on every pull request, and builds and smoke-tests the Docker image.
+
+### Docker
+
+```bash
+docker build -t job-tracker .
+docker run -p 3000:3000 --env-file .env.local job-tracker
+```
+
+The image uses Next.js standalone output on `node:22-alpine` and runs as a non-root user. Supabase keys are read when the container starts, not baked in at build time, so one image works with any project. With `--env-file`, write values without quotes (`KEY=value`): Docker keeps quotes as part of the value.
 
 ## Project Structure
 
@@ -78,7 +97,7 @@ app/
 ## Key Features Explained
 
 ### Auto-save System
-Uses debounced saves (1.5s delay) with optimistic UI updates. Status indicator shows "Saving..." → "Saved" transitions.
+Edits show immediately (optimistic UI) and are saved by a per-row queue (`app/dashboard/autoSaveQueue.ts`) after 1.5s without typing. The queue merges all of a row's edits into one write, runs a row's writes one at a time so they land in order, keeps and retries failed saves, and saves anything pending when the tab is hidden or closed. Over 500 simulated editing sessions it makes 90.2% fewer writes than saving every keystroke (`npm run measure:autosave`).
 
 ### Statistics View
 Real-time pie chart calculates status distribution using SVG circles with `strokeDasharray`. Hover effects highlight segments and legend.
