@@ -1,11 +1,12 @@
 import Link from 'next/link'
 
-export default function ErrorPage({
+export default async function ErrorPage({
     searchParams,
 }: {
-    searchParams: { message?: string }
+    searchParams: Promise<{ message?: string }>
 }) {
-    const errorMessage = searchParams.message || 'Unable to authenticate. Please check your credentials.'
+    const { message } = await searchParams
+    const errorMessage = message || 'Unable to authenticate. Please check your credentials.'
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-black">

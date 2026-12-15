@@ -3,7 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
-export async function signup(formData: FormData) {
+export async function signup(formData: FormData): Promise<{ error: string } | void> {
     const supabase = await createClient()
 
     const email = formData.get('email') as string
@@ -11,7 +11,7 @@ export async function signup(formData: FormData) {
     const firstName = formData.get('firstName') as string
     const lastName = formData.get('lastName') as string
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -25,8 +25,9 @@ export async function signup(formData: FormData) {
 
     if (error) {
         console.error('Signup error:', error)
-        redirect(`/error?message=${encodeURIComponent(error.message)}`)
+        return { error: error.message }
     }
 
-    redirect('/dashboard')
+    // With email confirmation enabled, Supabase returns no session until the user verifies.
+    redirect(data.session ? '/dashboard' : '/confirm-email')
 }

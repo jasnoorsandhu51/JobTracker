@@ -7,19 +7,17 @@ import { useState } from 'react'
 
 export default function SignupPage() {
     const [error, setError] = useState<string | null>(null)
+    const [pending, setPending] = useState(false)
 
     async function handleSignup(formData: FormData) {
         setError(null)
-        const res = await fetch('/api/signup', {
-            method: 'POST',
-            body: formData,
-        })
-        const result = await res.json()
-        if (result.error) {
+        setPending(true)
+        // On success the server action redirects, so we only get a value back on failure.
+        const result = await signup(formData)
+        if (result?.error) {
             setError(result.error)
-        } else {
-            window.location.href = '/dashboard'
         }
+        setPending(false)
     }
 
     return (
@@ -101,9 +99,10 @@ export default function SignupPage() {
                     </div>
                     <button
                         type="submit"
-                        className="w-full rounded-lg bg-purple-600 px-4 py-3 font-medium text-white transition-all hover:bg-purple-700 hover:scale-[1.02]"
+                        disabled={pending}
+                        className="w-full rounded-lg bg-purple-600 px-4 py-3 font-medium text-white transition-all hover:bg-purple-700 hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100"
                     >
-                        Create account
+                        {pending ? 'Creating account…' : 'Create account'}
                     </button>
                 </form>
                 <div className="text-center">
