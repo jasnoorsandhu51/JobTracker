@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-table'
 import { loadApplications as loadApps, createApplication, updateApplication, deleteApplication } from './actions'
 import { ALL_STATUSES, applicationsToCsv, downloadCsv, filterApplications } from './tableUtils'
+import { createAutoSaveQueue, type AutoSaveStatus } from './autoSaveQueue'
 
 const easterEggs = [
     "The 'Submit' button is your new best friend.",
@@ -78,9 +79,10 @@ export default function JobTrackerTable() {
     const [customColumns, setCustomColumns] = useState<{ id: string; name: string }[]>([])
     const [newColumnName, setNewColumnName] = useState('')
     const [draggedColumn, setDraggedColumn] = useState<string | null>(null)
-    const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'idle'>('idle')
-    const [editingData, setEditingData] = useState<Record<string, Partial<Application>>>({})
-    const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
+    const [saveStatus, setSaveStatus] = useState<AutoSaveStatus>('idle')
+    const savedIndicatorTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+    // Latest rows, readable synchronously from event handlers between renders.
+    const appsRef = useRef<Application[]>([])
     const [openStatusDropdown, setOpenStatusDropdown] = useState<string | null>(null)
     const [activeTab, setActiveTab] = useState<'applications' | 'stats'>('applications')
     const [hoveredStatus, setHoveredStatus] = useState<string | null>(null)
@@ -158,74 +160,73 @@ export default function JobTrackerTable() {
         loadApplications()
     }, [])
 
-    const loadApplications = async () => {
-        const data = await loadApps()
-        setApps(data)
-    }
-
-    const debouncedSave = useCallback(async (id: string, updates: Partial<Application>) => {
-        // Clear existing timeout for this row
-        if (saveTimeoutRef.current[id]) {
-            clearTimeout(saveTimeoutRef.current[id])
-        }
-
-        // Set saving status
-        setSaveStatus('saving')
-
-        // Create new timeout
-        saveTimeoutRef.current[id] = setTimeout(async () => {
-            const result = await updateApplication(id, updates)
-
-            if (result.error) {
-                console.error('Failed to save:', result.error)
-                setSaveStatus('idle')
-                return
-            }
-
-            // Update local state with saved data
-            setApps(prevApps =>
-                prevApps.map(app =>
-                    app.id === id ? { ...app, ...updates } : app
-                )
-            )
-
-            // Clear editing data for this row
-            setEditingData(prev => {
-                const newData = { ...prev }
-                delete newData[id]
-                return newData
-            })
-
-            setSaveStatus('saved')
-            setTimeout(() => setSaveStatus('idle'), 2000)
-            delete saveTimeoutRef.current[id]
-        }, 1500) // 1.5 second debounce
+    // Optimistic update: the edit shows immediately; the save queue persists it.
+    const updateApps = useCallback((update: (prev: Application[]) => Application[]) => {
+        appsRef.current = update(appsRef.current)
+        setApps(appsRef.current)
     }, [])
 
-    const handleCellEdit = (id: string, field: keyof Application, value: string) => {
-        // Update editing data
-        setEditingData(prev => ({
-            ...prev,
-            [id]: { ...prev[id], [field]: value }
-        }))
+    const [saveQueue] = useState(() =>
+        createAutoSaveQueue<Partial<Application>>({
+            save: (id, patch) => updateApplication(id, patch),
+            delayMs: 1500,
+            onError: (id, error) => console.error(`Failed to save application ${id}:`, error),
+            onStatusChange: (status) => {
+                if (savedIndicatorTimeoutRef.current) clearTimeout(savedIndicatorTimeoutRef.current)
+                setSaveStatus(status)
+                if (status === 'saved') {
+                    savedIndicatorTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000)
+                }
+            },
+        })
+    )
 
-        // Trigger debounced save
-        debouncedSave(id, { [field]: value })
+    // Don't lose edits still waiting on the debounce when the user leaves.
+    useEffect(() => {
+        const flush = () => { void saveQueue.flushAll() }
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'hidden') flush()
+        }
+        const onBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (!saveQueue.hasPending()) return
+            flush()
+            e.preventDefault()
+        }
+        document.addEventListener('visibilitychange', onVisibilityChange)
+        window.addEventListener('beforeunload', onBeforeUnload)
+        if (process.env.NODE_ENV === 'development') {
+            // In the browser console: __autoSaveStats() → { edits, writes, failedWrites }
+            ;(window as unknown as { __autoSaveStats?: () => unknown }).__autoSaveStats = saveQueue.stats
+        }
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibilityChange)
+            window.removeEventListener('beforeunload', onBeforeUnload)
+            flush()
+        }
+    }, [saveQueue])
+
+    const loadApplications = async () => {
+        const data: Application[] = await loadApps()
+        // Re-apply edits not yet saved, so a reload can't revert what the user sees.
+        const pending = saveQueue.pending()
+        updateApps(() => data.map(app => {
+            const patch = app.id ? pending.get(app.id) : undefined
+            return patch ? { ...app, ...patch } : app
+        }))
+    }
+
+    const handleCellEdit = (id: string, field: keyof Application, value: string) => {
+        const patch = { [field]: value } as Partial<Application>
+        updateApps(prev => prev.map(app => (app.id === id ? { ...app, ...patch } : app)))
+        saveQueue.enqueue(id, patch)
     }
 
     const handleCustomFieldEdit = (id: string, fieldId: string, value: string) => {
-        const app = apps.find(a => a.id === id)
-        const updatedCustomFields = {
-            ...app?.custom_fields,
-            [fieldId]: value
-        }
-
-        setEditingData(prev => ({
-            ...prev,
-            [id]: { ...prev[id], custom_fields: updatedCustomFields }
-        }))
-
-        debouncedSave(id, { custom_fields: updatedCustomFields })
+        // Send the row's whole custom_fields: the column is replaced, not merged.
+        const app = appsRef.current.find(a => a.id === id)
+        const custom_fields = { ...app?.custom_fields, [fieldId]: value }
+        updateApps(prev => prev.map(a => (a.id === id ? { ...a, custom_fields } : a)))
+        saveQueue.enqueue(id, { custom_fields })
     }
 
     const getStatusStyles = (status: string) => {
@@ -393,6 +394,7 @@ export default function JobTrackerTable() {
     const handleDelete = async (id: string) => {
         if (!id) return
         setPendingDeleteId(null)
+        saveQueue.cancel(id)
 
         const result = await deleteApplication(id)
 
@@ -401,8 +403,7 @@ export default function JobTrackerTable() {
             return
         }
 
-        // Reload applications from database
-        await loadApplications()
+        updateApps(prev => prev.filter(app => app.id !== id))
     }
 
     const handleSaveNotes = async () => {
@@ -417,8 +418,8 @@ export default function JobTrackerTable() {
             return
         }
 
-        // Reload applications from database
-        await loadApplications()
+        const { id } = expandedNotes
+        updateApps(prev => prev.map(app => (app.id === id ? { ...app, notes: editedNotes } : app)))
 
         setIsEditingNotes(false)
         setExpandedNotes(null)
@@ -726,6 +727,13 @@ export default function JobTrackerTable() {
                                 </svg>
                                 <span className="text-gray-300">Saving...</span>
                             </>
+                        ) : saveStatus === 'error' ? (
+                            <>
+                                <svg className="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                                </svg>
+                                <span className="text-pink-400">Not saved, will retry on your next edit</span>
+                            </>
                         ) : (
                             <>
                                 <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -884,8 +892,9 @@ export default function JobTrackerTable() {
                                             const noteValue = isNotesColumn ? row.original.notes : null
                                             const columnId = cell.column.id
                                             const isCustomColumn = !['company', 'role', 'status', 'applied_at', 'notes'].includes(columnId)
-                                            const currentValue = editingData[row.original.id!]?.[columnId as keyof Application] ??
-                                                (isCustomColumn ? row.original.custom_fields?.[columnId] : row.original[columnId as keyof Application])
+                                            const currentValue = isCustomColumn
+                                                ? row.original.custom_fields?.[columnId]
+                                                : row.original[columnId as keyof Application]
 
                                             // Notes column - click to expand
                                             if (isNotesColumn) {
