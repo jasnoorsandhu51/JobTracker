@@ -35,7 +35,7 @@ export default async function DashboardPage() {
 
             {/* Central Workspace */}
             <div className="p-8 relative z-10">
-                <JobTrackerTable userId={user.id} />
+                <JobTrackerTable />
             </div>
 
             {/* Quote Footer */}

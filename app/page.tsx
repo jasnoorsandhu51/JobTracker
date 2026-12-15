@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import GradientBackground from "./dashboard/GradientBackground";
 
@@ -75,9 +76,12 @@ export default function Home() {
                 <div className="absolute inset-0 bg-purple-600/20 blur-3xl rounded-3xl"></div>
                 {/* Screenshot container */}
                 <div className="relative rounded-2xl overflow-hidden border border-purple-500/30 shadow-2xl">
-                  <img
+                  <Image
                     src="/Screen_dash.png"
                     alt="JobTracker Dashboard"
+                    width={2878}
+                    height={1664}
+                    sizes="(max-width: 1280px) 100vw, 1280px"
                     className="w-full h-auto"
                   />
                 </div>

@@ -4,6 +4,18 @@ import { createClient } from '@/app/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 
+export type ApplicationInput = {
+    company: string
+    role: string
+    status: string
+    applied_at: string
+    notes: string
+    location?: string
+    link?: string
+    tags?: string[]
+    custom_fields?: Record<string, string>
+}
+
 export async function signOut() {
     const supabase = await createClient()
     await supabase.auth.signOut()
@@ -30,17 +42,7 @@ export async function loadApplications() {
     return data || []
 }
 
-export async function createApplication(application: {
-    company: string
-    role: string
-    status: string
-    applied_at: string
-    notes: string
-    location?: string
-    link?: string
-    tags?: string[]
-    custom_fields?: Record<string, any>
-}) {
+export async function createApplication(application: ApplicationInput) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
@@ -64,17 +66,7 @@ export async function createApplication(application: {
     return { data }
 }
 
-export async function updateApplication(id: string, updates: Partial<{
-    company: string
-    role: string
-    status: string
-    applied_at: string
-    notes: string
-    location?: string
-    link?: string
-    tags?: string[]
-    custom_fields?: Record<string, any>
-}>) {
+export async function updateApplication(id: string, updates: Partial<ApplicationInput>) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
