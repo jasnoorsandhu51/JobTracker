@@ -65,3 +65,28 @@ export function downloadCsv(csv: string, filename: string) {
     link.click()
     URL.revokeObjectURL(url)
 }
+
+export type CustomColumn = { id: string; name: string }
+
+export const MAX_CUSTOM_COLUMNS = 30
+export const MAX_COLUMN_NAME_LENGTH = 60
+
+// Accept only a well-formed column list: it comes from the client (when
+// saving) and from a jsonb column (when loading), so neither is trusted.
+// Blank names become "Untitled" rather than dropping the column, which
+// would hide the values stored under it.
+export function sanitizeCustomColumns(input: unknown): CustomColumn[] {
+    if (!Array.isArray(input)) return []
+    const seen = new Set<string>()
+    const columns: CustomColumn[] = []
+    for (const item of input) {
+        if (!item || typeof item !== 'object') continue
+        const { id, name } = item as Record<string, unknown>
+        if (typeof id !== 'string' || !id.trim() || id.length > 64 || seen.has(id)) continue
+        if (typeof name !== 'string') continue
+        seen.add(id)
+        columns.push({ id, name: name.trim().slice(0, MAX_COLUMN_NAME_LENGTH) || 'Untitled' })
+        if (columns.length === MAX_CUSTOM_COLUMNS) break
+    }
+    return columns
+}

@@ -3,6 +3,7 @@
 import { createClient } from '@/app/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
+import { sanitizeCustomColumns, type CustomColumn } from './tableUtils'
 
 export type ApplicationInput = {
     company: string
@@ -108,4 +109,47 @@ export async function deleteApplication(id: string) {
 
     revalidatePath('/dashboard')
     return { success: true }
+}
+
+/** The user's custom column layout. An empty list if there is none or it can't be read. */
+export async function loadCustomColumns(): Promise<CustomColumn[]> {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) return []
+
+    const { data, error } = await supabase
+        .from('user_settings')
+        .select('custom_columns')
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+    if (error) {
+        console.error('Error loading custom columns:', error)
+        return []
+    }
+
+    return sanitizeCustomColumns(data?.custom_columns)
+}
+
+export async function saveCustomColumns(columns: CustomColumn[]) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) return { error: 'Not authenticated' }
+
+    const custom_columns = sanitizeCustomColumns(columns)
+    const { error } = await supabase
+        .from('user_settings')
+        .upsert(
+            { user_id: user.id, custom_columns, updated_at: new Date().toISOString() },
+            { onConflict: 'user_id' }
+        )
+
+    if (error) {
+        console.error('Error saving custom columns:', error)
+        return { error: error.message }
+    }
+
+    return { data: custom_columns }
 }

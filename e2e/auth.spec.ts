@@ -23,7 +23,7 @@ test('sign up, sign out, and sign back in', async ({ page }) => {
     await expect(page).toHaveURL('/login')
 
     await signIn(page, user)
-    await expect(page.getByText(`Welcome, ${user.firstName} ${user.lastName}!`)).toBeVisible()
+    await expect(page.getByRole('heading', { name: `Welcome, ${user.firstName} ${user.lastName}!` })).toBeVisible()
 })
 
 test('a wrong password shows the error from Supabase', async ({ page }) => {

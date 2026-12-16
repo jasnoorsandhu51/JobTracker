@@ -69,6 +69,30 @@ test.describe('Row Level Security', () => {
         expect(data).toEqual([{ company: 'Alice Co' }])
     })
 
+    test('a user cannot read or overwrite another user’s column settings', async () => {
+        const columns = [{ id: 'c1', name: 'Salary' }]
+        const saved = await alice.db.from('user_settings').insert({ user_id: alice.userId, custom_columns: columns })
+        expect(saved.error).toBeNull()
+
+        const read = await bob.db.from('user_settings').select('*')
+        expect(read.error).toBeNull()
+        expect(read.data).toEqual([])
+
+        const updated = await bob.db.from('user_settings').update({ custom_columns: [] }).eq('user_id', alice.userId).select()
+        expect(updated.data).toEqual([])
+
+        const upserted = await bob.db
+            .from('user_settings')
+            .upsert({ user_id: alice.userId, custom_columns: [] }, { onConflict: 'user_id' })
+        expect(upserted.error?.code).toBe('42501')
+
+        const { data } = await alice.db.from('user_settings').select('custom_columns').single()
+        expect(data).toEqual({ custom_columns: columns })
+
+        const anon = await client().from('user_settings').select('*')
+        expect(anon.error?.code).toBe('42501')
+    })
+
     test('signed-out requests cannot read anything', async () => {
         const { data, error } = await client().from('applications').select('*')
         // anon has no grant on the table at all.
