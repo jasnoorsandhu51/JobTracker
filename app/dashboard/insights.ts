@@ -1,4 +1,4 @@
-// Pure metrics behind the activity rings and stats. Dates are the
+// Pure metrics behind the goal dials and stats. Dates are the
 // YYYY-MM-DD strings stored in applied_at, compared in the user's local time.
 
 export type DatedApplication = { status: string; applied_at: string }

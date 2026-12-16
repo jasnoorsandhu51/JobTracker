@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "JobTracker",
-  description: "Turn your job search into a habit. Set weekly goals, track every application, and close your rings.",
+  description: "Turn your job search into a habit: set weekly goals and track every application from first send to offer.",
 };
 
 export default function RootLayout({

@@ -56,7 +56,7 @@ function subscribeGoals(onChange: () => void) {
     }
 }
 
-/** Ring goals, kept in this browser's localStorage. */
+/** Weekly goals, kept in this browser's localStorage. */
 export function useGoals(): [Goals, (goals: Goals) => void] {
     const goals = useSyncExternalStore(subscribeGoals, readGoals, () => DEFAULT_GOALS)
     const setGoals = (next: Goals) => {

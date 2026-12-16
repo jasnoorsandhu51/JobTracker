@@ -36,9 +36,9 @@ export default function AuthShell({ title, subtitle, icon, footer, children }: P
 export function Glow() {
     return (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[480px]">
-            <div className="absolute left-1/2 top-[-220px] h-[440px] w-[760px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,45,111,0.16),transparent)]" />
-            <div className="absolute left-[30%] top-[-160px] h-[320px] w-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(43,217,240,0.09),transparent)]" />
-            <div className="absolute right-[24%] top-[-140px] h-[300px] w-[400px] rounded-full bg-[radial-gradient(closest-side,rgba(163,240,58,0.07),transparent)]" />
+            <div className="absolute left-1/2 top-[-220px] h-[440px] w-[760px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(157,123,255,0.16),transparent)]" />
+            <div className="absolute left-[30%] top-[-160px] h-[320px] w-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(62,224,161,0.09),transparent)]" />
+            <div className="absolute right-[24%] top-[-140px] h-[300px] w-[400px] rounded-full bg-[radial-gradient(closest-side,rgba(255,181,71,0.07),transparent)]" />
         </div>
     )
 }

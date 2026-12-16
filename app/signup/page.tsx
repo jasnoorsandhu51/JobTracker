@@ -13,7 +13,7 @@ export default function SignupPage() {
     return (
         <AuthShell
             title="Create your account"
-            subtitle="Set a weekly goal and start closing your rings."
+            subtitle="Set a weekly goal and start building momentum."
             footer={
                 <>
                     Already have an account?{' '}

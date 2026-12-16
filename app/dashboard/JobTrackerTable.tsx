@@ -7,8 +7,8 @@ import {
     flexRender,
     createColumnHelper,
 } from '@tanstack/react-table'
-import ActivityRings from '@/app/components/ActivityRings'
-import { RING_COLORS, STATUSES } from '@/app/lib/status'
+import GoalDial from '@/app/components/GoalDial'
+import { STAGE_COLORS, STATUSES } from '@/app/lib/status'
 import { loadApplications as loadApps, createApplication, updateApplication, deleteApplication, loadCustomColumns, saveCustomColumns } from './actions'
 import { ALL_STATUSES, applicationsToCsv, downloadCsv, filterApplications, sanitizeCustomColumns, type CustomColumn } from './tableUtils'
 import { createAutoSaveQueue, type AutoSaveStatus } from './autoSaveQueue'
@@ -731,18 +731,9 @@ export default function JobTrackerTable() {
                                         <tr>
                                             <td colSpan={columnCount}>
                                                 <div className="flex flex-col items-center px-6 py-16 text-center">
-                                                    <ActivityRings
-                                                        size={72}
-                                                        stroke={8}
-                                                        gap={2.5}
-                                                        rings={[
-                                                            { progress: 0, color: RING_COLORS.apply },
-                                                            { progress: 0, color: RING_COLORS.interview },
-                                                            { progress: 0, color: RING_COLORS.offer },
-                                                        ]}
-                                                    />
+                                                    <GoalDial value={0} goal={8} color={STAGE_COLORS.apply} size={64} stroke={6} />
                                                     <p className="mt-5 text-sm font-medium text-zinc-200">No applications yet.</p>
-                                                    <p className="mt-1 text-sm text-zinc-500">Log your first one and start closing your rings.</p>
+                                                    <p className="mt-1 text-sm text-zinc-500">Log your first one and watch the first tick fill in.</p>
                                                     <button onClick={openDraft} className={`${secondaryButton} mt-5`}>
                                                         Log your first application
                                                     </button>

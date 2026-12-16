@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import ActivityRings from '@/app/components/ActivityRings'
-import { RING_COLORS } from '@/app/lib/status'
+import GoalDial from '@/app/components/GoalDial'
+import { STAGE_COLORS } from '@/app/lib/status'
 import { useGoals, useToday, type Goals } from './clientState'
 import { appliedThisWeek, currentStreak, dailyCounts, fromISODate, pipeline, type DatedApplication } from './insights'
 
@@ -18,49 +18,48 @@ export default function Overview({ apps }: { apps: DatedApplication[] }) {
     const { interviews, offers, heardBack, sent, responseRate } = pipeline(apps)
     const appliedToday = week.at(-1)?.count ?? 0
 
-    const rings = [
-        { key: 'apply', label: 'Apply', caption: 'sent this week', value: thisWeek, goal: goals.apply, color: RING_COLORS.apply },
-        { key: 'interview', label: 'Interview', caption: 'interviews landed', value: interviews, goal: goals.interview, color: RING_COLORS.interview },
-        { key: 'offer', label: 'Offer', caption: 'offers received', value: offers, goal: goals.offer, color: RING_COLORS.offer },
+    const dials = [
+        { key: 'apply', label: 'Apply', caption: 'sent this week', value: thisWeek, goal: goals.apply, color: STAGE_COLORS.apply },
+        { key: 'interview', label: 'Interview', caption: 'interviews landed', value: interviews, goal: goals.interview, color: STAGE_COLORS.interview },
+        { key: 'offer', label: 'Offer', caption: 'offers received', value: offers, goal: goals.offer, color: STAGE_COLORS.offer },
     ]
-    const ringsLabel = rings.map((r) => `${r.label}: ${r.value} of ${r.goal}`).join(', ')
 
     return (
         <section className="grid gap-4 lg:grid-cols-5">
-            {/* Activity rings */}
+            {/* Goal dials */}
             <div className="rounded-3xl border border-white/6 bg-zinc-900/40 p-6 lg:col-span-3">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <h2 className="text-sm font-medium text-zinc-200">Activity</h2>
-                        <p className="mt-0.5 text-xs text-zinc-500">Close your rings by hitting your goals.</p>
+                        <h2 className="text-sm font-medium text-zinc-200">Goals</h2>
+                        <p className="mt-0.5 text-xs text-zinc-500">Every tick is one step closer to an offer.</p>
                     </div>
                     <GoalsEditor goals={goals} onChange={setGoals} />
                 </div>
 
-                <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row">
-                    <ActivityRings
-                        size={188}
-                        stroke={22}
-                        gap={3}
-                        label={`Activity rings. ${ringsLabel}`}
-                        className="shrink-0"
-                        rings={rings.map((r) => ({ progress: r.value / r.goal, color: r.color }))}
-                    />
-                    <ul className="w-full flex-1 divide-y divide-white/6">
-                        {rings.map((r) => (
-                            <li key={r.key} className="flex items-end justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+                <ul className="mt-6 grid grid-cols-3 gap-2 sm:gap-6">
+                    {dials.map((d) => (
+                        <li key={d.key} className="flex flex-col items-center text-center">
+                            <GoalDial
+                                value={d.value}
+                                goal={d.goal}
+                                color={d.color}
+                                size={128}
+                                stroke={9}
+                                label={`${d.label}: ${d.value} of ${d.goal} ${d.caption}`}
+                            >
                                 <p>
-                                    <span className="block text-sm font-semibold" style={{ color: r.color }}>{r.label}</span>
-                                    <span className="block text-xs text-zinc-500">{r.caption}</span>
+                                    <span className="block text-2xl font-semibold tabular-nums tracking-tight text-white sm:text-3xl">{d.value}</span>
+                                    <span className="block text-xs tabular-nums text-zinc-500">of {d.goal}</span>
                                 </p>
-                                <p className="text-3xl font-semibold tabular-nums tracking-tight" style={{ color: r.color }}>
-                                    {r.value}
-                                    <span className="text-lg font-medium text-zinc-600">/{r.goal}</span>
-                                </p>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                            </GoalDial>
+                            <p className="mt-3 text-sm font-semibold" style={{ color: d.color }}>{d.label}</p>
+                            <p className="text-xs text-zinc-500">{d.caption}</p>
+                            <p className="mt-1.5 rounded-full bg-white/4 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-400">
+                                {d.value > d.goal ? `${d.value - d.goal} over goal` : d.value === d.goal ? 'Goal met' : `${d.goal - d.value} to go`}
+                            </p>
+                        </li>
+                    ))}
+                </ul>
             </div>
 
             {/* Streak, response rate, last 7 days */}
@@ -119,7 +118,7 @@ function WeekBars({ week }: { week: { date: string; count: number }[] }) {
                                 title={`${day.count} on ${day.date}`}
                                 style={{
                                     height: day.count > 0 ? `${Math.max(12, (day.count / max) * 100)}%` : '4px',
-                                    background: day.count > 0 ? RING_COLORS.apply : 'rgba(255,255,255,0.07)',
+                                    background: day.count > 0 ? STAGE_COLORS.apply : 'rgba(255,255,255,0.07)',
                                     opacity: day.count > 0 && !isToday ? 0.75 : 1,
                                 }}
                             />
@@ -133,9 +132,9 @@ function WeekBars({ week }: { week: { date: string; count: number }[] }) {
 }
 
 const GOAL_FIELDS: { key: keyof Goals; label: string; color: string }[] = [
-    { key: 'apply', label: 'Applications per week', color: RING_COLORS.apply },
-    { key: 'interview', label: 'Interviews', color: RING_COLORS.interview },
-    { key: 'offer', label: 'Offers', color: RING_COLORS.offer },
+    { key: 'apply', label: 'Applications per week', color: STAGE_COLORS.apply },
+    { key: 'interview', label: 'Interviews', color: STAGE_COLORS.interview },
+    { key: 'offer', label: 'Offers', color: STAGE_COLORS.offer },
 ]
 
 function GoalsEditor({ goals, onChange }: { goals: Goals; onChange: (goals: Goals) => void }) {
@@ -163,7 +162,7 @@ function GoalsEditor({ goals, onChange }: { goals: Goals; onChange: (goals: Goal
             <button
                 onClick={() => setOpen(!open)}
                 aria-expanded={open}
-                className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-400 ring-1 ring-white/10 transition-colors hover:bg-white/4 hover:text-white"
+                className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-zinc-400 ring-1 ring-white/10 transition-colors hover:bg-white/4 hover:text-white"
             >
                 Edit goals
             </button>
