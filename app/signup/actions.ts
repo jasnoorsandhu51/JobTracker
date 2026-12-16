@@ -3,7 +3,11 @@
 import { createClient } from '@/app/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
-export async function signup(formData: FormData): Promise<{ error: string } | void> {
+export type SignupState = { error: string } | null
+
+// Used with useActionState, so the form posts to the server even before the
+// page's JavaScript has loaded.
+export async function signup(_prev: SignupState, formData: FormData): Promise<SignupState> {
     const supabase = await createClient()
 
     const email = formData.get('email') as string

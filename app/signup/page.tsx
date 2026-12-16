@@ -2,23 +2,12 @@
 
 import { signup } from './actions'
 import Link from 'next/link'
-import { useState } from 'react'
-
+import { useActionState } from 'react'
 
 export default function SignupPage() {
-    const [error, setError] = useState<string | null>(null)
-    const [pending, setPending] = useState(false)
-
-    async function handleSignup(formData: FormData) {
-        setError(null)
-        setPending(true)
-        // On success the server action redirects, so we only get a value back on failure.
-        const result = await signup(formData)
-        if (result?.error) {
-            setError(result.error)
-        }
-        setPending(false)
-    }
+    // On success the server action redirects; on failure it returns the error.
+    const [state, formAction, pending] = useActionState(signup, null)
+    const error = state?.error
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-black">
@@ -31,7 +20,7 @@ export default function SignupPage() {
                     <p className="mt-2 text-gray-400">Start tracking your job applications today.</p>
                 </div>
                 {error && (
-                    <div className="fixed top-8 right-8 z-50 rounded-lg border border-purple-500/20 bg-gradient-to-b from-purple-500/10 to-transparent backdrop-blur-lg p-4 shadow-lg animate-in slide-in-from-top">
+                    <div role="alert" className="fixed top-8 right-8 z-50 rounded-lg border border-purple-500/20 bg-gradient-to-b from-purple-500/10 to-transparent backdrop-blur-lg p-4 shadow-lg animate-in slide-in-from-top">
                         <div className="flex items-center gap-3">
                             <svg className="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -40,7 +29,7 @@ export default function SignupPage() {
                         </div>
                     </div>
                 )}
-                <form className="mt-8 space-y-6" action={handleSignup}>
+                <form className="mt-8 space-y-6" action={formAction}>
                     <div className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                             <div>
