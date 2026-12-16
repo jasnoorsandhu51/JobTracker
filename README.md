@@ -1,5 +1,7 @@
 # JobTracker
 
+**Live demo:** https://jobtacker.vercel.app
+
 A modern job application tracking system built with Next.js, Supabase, and TailwindCSS. Keep your job search organized with real-time tracking, statistics, and an intuitive interface.
 
 ## Features
@@ -131,11 +133,12 @@ Purple gradient spheres with CSS keyframe animations, JavaScript particle system
 
 ## Deployment
 
-Deploy to Vercel with automatic environment variable detection:
+Live at **https://jobtacker.vercel.app**, deployed on Vercel from `main`.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
-
-Ensure Supabase environment variables are configured in project settings.
+To deploy your own copy:
+1. Create a Supabase project and apply the schema: `npx supabase link --project-ref <ref>`, then `npx supabase db push --remote`.
+2. Import this repository in Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. In Supabase, under Authentication → URL Configuration, set the Site URL to your Vercel domain so confirmation emails link to it.
 
 ## License
 
