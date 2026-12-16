@@ -4,6 +4,8 @@
 
 A modern job application tracking system built with Next.js, Supabase, and TailwindCSS. Keep your job search organized with real-time tracking, statistics, and an intuitive interface.
 
+![JobTracker dashboard: goal dials for applications, interviews and offers, a streak, response rate and 7-day chart above an inline-editable applications table](docs/dashboard.png)
+
 ## Features
 
 - **Application Management** - Track applications with company, position, status, dates, and notes
