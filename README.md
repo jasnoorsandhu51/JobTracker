@@ -32,6 +32,17 @@ A modern job application tracking system built with Next.js, Supabase, and Tailw
   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
   ```
 
+### Database
+
+The schema and Row Level Security policies live in `supabase/migrations/`. To set up a hosted project, link it and push the migrations:
+
+```bash
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push
+```
+
+For local development, `npm run db:start` runs Postgres, Auth and the REST API in Docker with the migrations applied (`npm run db:stop` to stop). `npx supabase status` prints the local URL and anon key.
+
 ### Installation
 
 ```bash
@@ -54,9 +65,15 @@ Open [http://localhost:3000](http://localhost:3000) to view the app.
 npm test                  # Vitest unit tests
 npm run coverage          # with a coverage report in coverage/
 npm run measure:autosave  # auto-save write reduction over simulated sessions
+
+npm run db:start          # local Supabase in Docker (needed by the E2E tests)
+npx playwright install chromium   # once
+npm run test:e2e          # Playwright E2E tests against a production build
 ```
 
-CI (GitHub Actions) runs lint, type-check, the tests and a production build on every pull request, and builds and smoke-tests the Docker image.
+The Playwright tests (`e2e/`) run against a local Supabase stack, never a hosted project. Each test signs up its own throwaway user, so tests run in parallel. They cover sign-up, sign-in and sign-out; adding, editing, filtering, exporting and deleting applications; auto-save keeping every field edited within the debounce window; and Row Level Security, by calling the database API as one user and trying to read, change or plant another user's rows. To test a server that's already running (for example the Docker container), set `E2E_BASE_URL`.
+
+CI (GitHub Actions) runs lint, type-check, the unit tests and a production build on every pull request; runs the E2E tests against local Supabase; and builds and smoke-tests the Docker image.
 
 ### Docker
 
@@ -80,11 +97,14 @@ app/
 ├── signup/
 ├── lib/supabase/        # Supabase client config
 └── globals.css          # Global styles & custom scrollbar
+proxy.ts                 # Refreshes the Supabase session before dashboard requests
+e2e/                     # Playwright end-to-end tests
+supabase/migrations/     # Database schema and RLS policies
 ```
 
 ## Database Schema
 
-**applications** table:
+**applications** table (see `supabase/migrations/`), with Row Level Security so each user can only read and write their own rows:
 - `id` (uuid, primary key)
 - `user_id` (uuid, foreign key to auth.users)
 - `company` (text)

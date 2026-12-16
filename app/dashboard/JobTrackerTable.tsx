@@ -272,6 +272,8 @@ export default function JobTrackerTable() {
                 <button
                     ref={buttonRef}
                     onClick={() => setOpenStatusDropdown(isOpen ? null : rowId)}
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
                     className={`px-3 py-1.5 rounded-lg border backdrop-blur-sm text-xs font-medium transition-all ${getStatusStyles(status)
                         }`}
                 >
@@ -717,7 +719,7 @@ export default function JobTrackerTable() {
 
             {/* Save Status Indicator */}
             {saveStatus !== 'idle' && (
-                <div className="fixed bottom-8 right-8 z-50 rounded-lg border border-purple-500/20 bg-gradient-to-b from-purple-500/10 to-black backdrop-blur-lg px-4 py-2 shadow-lg">
+                <div role="status" aria-live="polite" className="fixed bottom-8 right-8 z-50 rounded-lg border border-purple-500/20 bg-gradient-to-b from-purple-500/10 to-black backdrop-blur-lg px-4 py-2 shadow-lg">
                     <div className="flex items-center gap-2 text-sm">
                         {saveStatus === 'saving' ? (
                             <>
@@ -895,6 +897,7 @@ export default function JobTrackerTable() {
                                             const currentValue = isCustomColumn
                                                 ? row.original.custom_fields?.[columnId]
                                                 : row.original[columnId as keyof Application]
+                                            const columnLabel = String(cell.column.columnDef.header)
 
                                             // Notes column - click to expand
                                             if (isNotesColumn) {
@@ -935,6 +938,7 @@ export default function JobTrackerTable() {
                                                             type="date"
                                                             value={currentValue as string}
                                                             onChange={(e) => handleCellEdit(row.original.id!, 'applied_at', e.target.value)}
+                                                            aria-label={columnLabel}
                                                             className="w-full bg-transparent border-none outline-none text-sm text-gray-300 focus:text-white"
                                                         />
                                                     ) : isCustomColumn ? (
@@ -942,6 +946,7 @@ export default function JobTrackerTable() {
                                                             type="text"
                                                             value={currentValue as string || ''}
                                                             onChange={(e) => handleCustomFieldEdit(row.original.id!, columnId, e.target.value)}
+                                                            aria-label={columnLabel}
                                                             className="w-full bg-transparent border-none outline-none text-sm text-gray-300 focus:text-white truncate"
                                                         />
                                                     ) : (
@@ -949,6 +954,7 @@ export default function JobTrackerTable() {
                                                             type="text"
                                                             value={currentValue as string}
                                                             onChange={(e) => handleCellEdit(row.original.id!, columnId as keyof Application, e.target.value)}
+                                                            aria-label={columnLabel}
                                                             className="w-full bg-transparent border-none outline-none text-sm text-gray-300 focus:text-white truncate"
                                                         />
                                                     )}
@@ -1001,6 +1007,7 @@ export default function JobTrackerTable() {
                                                     setNewRow({ ...newRow, company: e.target.value })
                                                 }
                                                 placeholder="Company name"
+                                                aria-label="New application company"
                                                 className="w-full bg-transparent border-none outline-none text-sm text-white placeholder-gray-500"
                                             />
                                         </td>
@@ -1012,6 +1019,7 @@ export default function JobTrackerTable() {
                                                     setNewRow({ ...newRow, role: e.target.value })
                                                 }
                                                 placeholder="Position"
+                                                aria-label="New application position"
                                                 className="w-full bg-transparent border-none outline-none text-sm text-white placeholder-gray-500"
                                             />
                                         </td>
@@ -1029,6 +1037,7 @@ export default function JobTrackerTable() {
                                                 onChange={(e) =>
                                                     setNewRow({ ...newRow, applied_at: e.target.value })
                                                 }
+                                                aria-label="New application date applied"
                                                 className="w-full bg-transparent border-none outline-none text-sm text-white"
                                             />
                                         </td>
@@ -1040,6 +1049,7 @@ export default function JobTrackerTable() {
                                                     setNewRow({ ...newRow, notes: e.target.value })
                                                 }
                                                 placeholder="Notes"
+                                                aria-label="New application notes"
                                                 className="w-full bg-transparent border-none outline-none text-sm text-white placeholder-gray-500 truncate"
                                             />
                                         </td>
@@ -1059,6 +1069,7 @@ export default function JobTrackerTable() {
                                                         })
                                                     }
                                                     placeholder={col.name}
+                                                    aria-label={`New application ${col.name}`}
                                                     className="w-full bg-transparent border-none outline-none text-sm text-white placeholder-gray-500 truncate"
                                                 />
                                             </td>
@@ -1074,6 +1085,7 @@ export default function JobTrackerTable() {
                                                 onClick={() => setShowNewRow(false)}
                                                 className="text-gray-400 hover:text-red-400 p-1 rounded transition-colors"
                                                 title="Discard draft entry"
+                                                aria-label="Discard draft entry"
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
