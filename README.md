@@ -118,7 +118,12 @@ supabase/migrations/     # Database schema and RLS policies
 - `status` (text) - Applied, Interview, Offer, Rejected
 - `applied_at` (date)
 - `notes` (text)
-- `custom_fields` (jsonb) - Flexible storage for custom columns
+- `custom_fields` (jsonb) - Values for custom columns, keyed by column id
+
+**user_settings** table, one row per user, same owner-only RLS:
+- `user_id` (uuid, primary key, foreign key to auth.users)
+- `custom_columns` (jsonb) - The custom column layout: `[{ id, name }]` in display order
+- `updated_at` (timestamptz)
 
 ## Key Features Explained
 
@@ -129,10 +134,7 @@ Edits show immediately (optimistic UI) and are saved by a per-row queue (`app/da
 Three rings, styled after fitness activity rings, track weekly goals: applications sent in the last 7 days, interviews landed, and offers received. Goals are editable and kept in localStorage. Next to them are a day streak, the response rate and a 7-day bar chart. The Stats tab shows a status donut and an applied → interview → offer funnel. All the numbers come from pure functions in `app/dashboard/insights.ts`, which have their own unit tests.
 
 ### Custom Columns
-Drag-to-reorder interface stores column configuration. Data persists in `custom_fields` JSONB column.
-
-### Animated Background
-Purple gradient spheres with CSS keyframe animations, JavaScript particle system (80 ambient + mouse-triggered), parallax mouse tracking, grid overlay, and noise texture.
+Add, rename, drag to reorder and remove your own columns (salary, referral, …). The layout is saved to your account when the Columns dialog closes, so it survives reloads and follows you to other devices. Each application's values are stored in its `custom_fields`, keyed by column id; removing a column hides its values without deleting them.
 
 ## Deployment
 

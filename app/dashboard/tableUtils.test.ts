@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_STATUSES, applicationsToCsv, escapeCsvCell, filterApplications } from './tableUtils'
+import { ALL_STATUSES, MAX_COLUMN_NAME_LENGTH, MAX_CUSTOM_COLUMNS, applicationsToCsv, escapeCsvCell, filterApplications, sanitizeCustomColumns } from './tableUtils'
 
 const apps = [
     { company: 'Stripe', role: 'Frontend Engineer', status: 'Applied', applied_at: '2026-11-01', notes: 'Referral from Sam', custom_fields: { location: 'Toronto' } },
@@ -58,5 +58,51 @@ describe('applicationsToCsv', () => {
             '"Stripe","Frontend Engineer","Applied","2026-11-01","Referral from Sam","Toronto"',
             '"Figma","Software Engineer Intern","Interview","2026-11-03","",""',
         ])
+    })
+})
+
+describe('sanitizeCustomColumns', () => {
+    it('keeps a well-formed list in order', () => {
+        const columns = [{ id: '1', name: 'Salary' }, { id: '2', name: 'Referral' }]
+        expect(sanitizeCustomColumns(columns)).toEqual(columns)
+    })
+
+    it('returns an empty list for anything that is not an array', () => {
+        expect(sanitizeCustomColumns(null)).toEqual([])
+        expect(sanitizeCustomColumns(undefined)).toEqual([])
+        expect(sanitizeCustomColumns({ id: '1', name: 'Salary' })).toEqual([])
+        expect(sanitizeCustomColumns('[]')).toEqual([])
+    })
+
+    it('drops malformed entries and duplicate ids, keeping the first', () => {
+        const input = [
+            { id: '1', name: 'Salary' },
+            { id: '1', name: 'Duplicate' },
+            { id: 2, name: 'Numeric id' },
+            { id: '', name: 'Empty id' },
+            { id: '3' },
+            'Referral',
+            null,
+            { id: '4', name: 'Referral', extra: true },
+        ]
+        expect(sanitizeCustomColumns(input)).toEqual([{ id: '1', name: 'Salary' }, { id: '4', name: 'Referral' }])
+    })
+
+    it('trims names, names blank ones Untitled, and caps their length', () => {
+        const long = 'x'.repeat(200)
+        expect(sanitizeCustomColumns([
+            { id: '1', name: '  Salary  ' },
+            { id: '2', name: '   ' },
+            { id: '3', name: long },
+        ])).toEqual([
+            { id: '1', name: 'Salary' },
+            { id: '2', name: 'Untitled' },
+            { id: '3', name: long.slice(0, MAX_COLUMN_NAME_LENGTH) },
+        ])
+    })
+
+    it('keeps at most MAX_CUSTOM_COLUMNS columns', () => {
+        const many = Array.from({ length: MAX_CUSTOM_COLUMNS + 5 }, (_, i) => ({ id: String(i), name: `C${i}` }))
+        expect(sanitizeCustomColumns(many)).toHaveLength(MAX_CUSTOM_COLUMNS)
     })
 })

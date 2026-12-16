@@ -9,8 +9,8 @@ import {
 } from '@tanstack/react-table'
 import ActivityRings from '@/app/components/ActivityRings'
 import { RING_COLORS, STATUSES } from '@/app/lib/status'
-import { loadApplications as loadApps, createApplication, updateApplication, deleteApplication } from './actions'
-import { ALL_STATUSES, applicationsToCsv, downloadCsv, filterApplications } from './tableUtils'
+import { loadApplications as loadApps, createApplication, updateApplication, deleteApplication, loadCustomColumns, saveCustomColumns } from './actions'
+import { ALL_STATUSES, applicationsToCsv, downloadCsv, filterApplications, sanitizeCustomColumns, type CustomColumn } from './tableUtils'
 import { createAutoSaveQueue, type AutoSaveStatus } from './autoSaveQueue'
 import StatusBadge from './StatusBadge'
 import Overview from './Overview'
@@ -57,13 +57,16 @@ export default function JobTrackerTable() {
     const [loaded, setLoaded] = useState(false)
     const [newRow, setNewRow] = useState<Application>(emptyDraft)
     const [savingNew, setSavingNew] = useState(false)
-    const [showError, setShowError] = useState(false)
+    const [toast, setToast] = useState<string | null>(null)
+    const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null)
     const [expandedNotes, setExpandedNotes] = useState<{ id: string; company: string; role: string; notes: string } | null>(null)
     const [editedNotes, setEditedNotes] = useState('')
     const [isEditingNotes, setIsEditingNotes] = useState(false)
     const [showNewRow, setShowNewRow] = useState(false)
     const [showCustomizeModal, setShowCustomizeModal] = useState(false)
-    const [customColumns, setCustomColumns] = useState<{ id: string; name: string }[]>([])
+    const [customColumns, setCustomColumns] = useState<CustomColumn[]>([])
+    // The layout as last saved, to skip writes when the modal closes unchanged.
+    const savedColumnsRef = useRef<CustomColumn[]>([])
     const [newColumnName, setNewColumnName] = useState('')
     const [draggedColumn, setDraggedColumn] = useState<string | null>(null)
     const [saveStatus, setSaveStatus] = useState<AutoSaveStatus>('idle')
@@ -119,10 +122,20 @@ export default function JobTrackerTable() {
         getCoreRowModel: getCoreRowModel(),
     })
 
-    // Load applications on mount
+    // Load applications and the saved column layout on mount
     useEffect(() => {
         loadApplications()
+        loadCustomColumns().then((columns) => {
+            savedColumnsRef.current = columns
+            setCustomColumns(columns)
+        })
     }, [])
+
+    const showToast = (message: string) => {
+        if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current)
+        setToast(message)
+        toastTimeoutRef.current = setTimeout(() => setToast(null), 3500)
+    }
 
     // Optimistic update: the edit shows immediately; the save queue persists it.
     const updateApps = useCallback((update: (prev: Application[]) => Application[]) => {
@@ -197,7 +210,7 @@ export default function JobTrackerTable() {
     const handleAddCustomColumn = () => {
         if (!newColumnName.trim()) return
         const newColumn = {
-            id: Date.now().toString(),
+            id: crypto.randomUUID(),
             name: newColumnName.trim()
         }
         setCustomColumns([...customColumns, newColumn])
@@ -227,6 +240,26 @@ export default function JobTrackerTable() {
         setCustomColumns(newColumns)
     }
 
+    // Columns are edited freely in the modal and saved once when it closes.
+    const closeCustomizeModal = async () => {
+        setShowCustomizeModal(false)
+        const pendingName = newColumnName.trim()
+        // A name typed but not added yet is almost certainly meant to be added.
+        const next = sanitizeCustomColumns(
+            pendingName ? [...customColumns, { id: crypto.randomUUID(), name: pendingName }] : customColumns
+        )
+        setNewColumnName('')
+        setCustomColumns(next)
+        if (JSON.stringify(next) === JSON.stringify(savedColumnsRef.current)) return
+
+        const result = await saveCustomColumns(next)
+        if (result.error) {
+            showToast("Couldn't save your columns. Open Columns and try again.")
+            return
+        }
+        savedColumnsRef.current = next
+    }
+
     const openDraft = () => {
         setActiveTab('applications')
         setShowNewRow(true)
@@ -240,8 +273,7 @@ export default function JobTrackerTable() {
     const handleSaveNew = async () => {
         if (savingNew) return
         if (!newRow.company || !newRow.role) {
-            setShowError(true)
-            setTimeout(() => setShowError(false), 3000)
+            showToast('Please fill in Company and Position fields')
             return
         }
 
@@ -374,13 +406,13 @@ export default function JobTrackerTable() {
 
             {/* Customize Modal */}
             {showCustomizeModal && (
-                <Modal onClose={() => setShowCustomizeModal(false)} labelledBy="columns-title">
+                <Modal onClose={closeCustomizeModal} labelledBy="columns-title">
                     <div className="flex items-start justify-between gap-4 border-b border-white/6 px-6 py-5">
                         <div>
                             <h3 id="columns-title" className="text-base font-semibold text-white">Columns</h3>
                             <p className="mt-0.5 text-sm text-zinc-500">Add your own fields, like salary or referral.</p>
                         </div>
-                        <CloseButton onClick={() => setShowCustomizeModal(false)} />
+                        <CloseButton onClick={closeCustomizeModal} />
                     </div>
 
                     <div className="max-h-[60vh] space-y-6 overflow-y-auto px-6 py-5">
@@ -466,7 +498,7 @@ export default function JobTrackerTable() {
                     </div>
 
                     <div className="flex justify-end border-t border-white/6 px-6 py-4">
-                        <button onClick={() => setShowCustomizeModal(false)} className={primaryButton}>
+                        <button onClick={closeCustomizeModal} className={primaryButton}>
                             Done
                         </button>
                     </div>
@@ -474,13 +506,13 @@ export default function JobTrackerTable() {
             )}
 
             {/* Error Toast */}
-            {showError && (
+            {toast && (
                 <div role="alert" className="pop-in fixed left-1/2 top-6 z-[110] -translate-x-1/2 rounded-full border border-white/10 bg-zinc-900 px-4 py-2.5 shadow-2xl shadow-black/60">
                     <div className="flex items-center gap-2.5 text-sm text-zinc-200">
                         <svg aria-hidden className="size-4 text-apply" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        Please fill in Company and Position fields
+                        {toast}
                     </div>
                 </div>
             )}

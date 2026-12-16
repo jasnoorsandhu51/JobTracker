@@ -146,3 +146,33 @@ test('the stats tab counts applications by status', async ({ page }) => {
     await expect(legend('Rejected')).toHaveText(/1$/)
     await expect(page.getByText('Total').locator('..')).toContainText('3')
 })
+
+test('custom columns and their values survive a reload', async ({ page }) => {
+    await page.getByRole('button', { name: 'Columns' }).click()
+    await page.getByLabel('New column name').fill('Salary')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    // Typed but never added: closing the modal adds it anyway.
+    await page.getByLabel('New column name').fill('Referral')
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('columnheader', { name: 'Salary' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Referral' })).toBeVisible()
+
+    await addApplication(page, { company: 'Acme', role: 'Engineer' })
+    await rowFor(page, 'Acme').getByLabel('Salary').fill('120k')
+    await waitForSaved(page)
+
+    await page.reload()
+    await expect(page.getByRole('columnheader', { name: 'Salary' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Referral' })).toBeVisible()
+    await expect(rowFor(page, 'Acme').getByLabel('Salary')).toHaveValue('120k')
+
+    // Renaming and removing are saved too.
+    await page.getByRole('button', { name: 'Columns' }).click()
+    await page.getByRole('button', { name: 'Delete column Referral' }).click()
+    await page.getByLabel('Column name', { exact: true }).fill('Base salary')
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.reload()
+    await expect(page.getByRole('columnheader', { name: 'Base salary' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Referral' })).toHaveCount(0)
+    await expect(rowFor(page, 'Acme').getByLabel('Base salary')).toHaveValue('120k')
+})
