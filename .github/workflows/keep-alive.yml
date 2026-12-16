@@ -1,0 +1,51 @@
+name: Keep Supabase alive
+
+# Free-tier Supabase projects pause after 7 days without activity, which
+# would take the live demo down. This pings the database every 3 days.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL              https://<project-ref>.supabase.co
+#   SUPABASE_PUBLISHABLE_KEY  the project's publishable (or legacy anon) key
+
+on:
+  schedule:
+    - cron: '17 9 */3 * *' # 09:17 UTC every third day
+  workflow_dispatch: # run it by hand from the Actions tab
+
+permissions:
+  actions: write # only for re-enabling this workflow below
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call keep_alive() through the REST API
+        # Runs a real query in Postgres (see the keep_alive migration).
+        # Fails the run, and GitHub emails you, if the project is down.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository secrets."
+            exit 1
+          fi
+          curl -sS --fail-with-body --retry 3 --retry-delay 10 --retry-all-errors \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/keep_alive" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
+          echo "Supabase answered."
+
+      - name: Keep this schedule from being disabled
+        # GitHub turns off scheduled workflows after 60 days without repo
+        # activity. Re-enabling it on every run keeps the ping going even
+        # when nothing is pushed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable"
