@@ -144,6 +144,7 @@ To deploy your own copy:
 1. Create a Supabase project and apply the schema: `npx supabase link --project-ref <ref>`, then `npx supabase db push --remote`.
 2. Import this repository in Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 3. In Supabase, under Authentication → URL Configuration, set the Site URL to your Vercel domain so confirmation emails link to it.
+4. On the free plan, Supabase pauses a project after 7 days without activity. To stop that, add the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` repository secrets in GitHub. The [keep-alive workflow](.github/workflows/keep-alive.yml) then pings the database every 3 days.
 
 ## License
 
