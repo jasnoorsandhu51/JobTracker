@@ -29,8 +29,9 @@ A modern job application tracking system built with Next.js, Supabase, and Tailw
 - Environment variables:
   ```env
   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-  NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_publishable_key
   ```
+  Older projects' `NEXT_PUBLIC_SUPABASE_ANON_KEY` works too.
 
 ### Database
 
