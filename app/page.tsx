@@ -1,30 +1,33 @@
 import Link from "next/link";
-import ActivityRings from "./components/ActivityRings";
+import GoalDial from "./components/GoalDial";
 import Logo from "./components/Logo";
 import { Glow } from "./components/AuthShell";
-import { RING_COLORS, statusStyle } from "./lib/status";
+import { STAGE_COLORS, statusStyle } from "./lib/status";
 
-const RINGS = [
+const STAGES = [
   {
-    color: RING_COLORS.apply,
+    color: STAGE_COLORS.apply,
     name: "Apply",
     title: "Hit your weekly target",
-    body: "Pick how many applications to send each week. The pink ring fills with every one you log, and your streak keeps you honest.",
-    progress: 0.8,
+    body: "Pick how many applications to send each week. Every one you log fills a tick on the violet dial, and your streak keeps you honest.",
+    value: 7,
+    goal: 10,
   },
   {
-    color: RING_COLORS.interview,
+    color: STAGE_COLORS.interview,
     name: "Interview",
     title: "Turn applications into conversations",
-    body: "Move a role to Interview the moment you hear back. The green ring shows how close you are to your interview goal.",
-    progress: 0.66,
+    body: "Move a role to Interview the moment you hear back. The amber dial shows how close you are to your interview goal.",
+    value: 2,
+    goal: 3,
   },
   {
-    color: RING_COLORS.offer,
+    color: STAGE_COLORS.offer,
     name: "Offer",
-    title: "Close the loop",
-    body: "One offer is all it takes. The blue ring is the one you are working toward, and it's the best one to close.",
-    progress: 1,
+    title: "Land the one that counts",
+    body: "One offer is all it takes. The green dial is the one everything else is building toward.",
+    value: 1,
+    goal: 1,
   },
 ];
 
@@ -77,18 +80,18 @@ export default function Home() {
             A job tracker that builds the habit
           </p>
           <h1
-            className="fade-up mx-auto mt-6 max-w-3xl text-5xl font-semibold tracking-[-0.035em] text-white sm:text-7xl"
+            className="fade-up mx-auto mt-6 max-w-4xl text-5xl font-semibold tracking-[-0.035em] text-white sm:text-7xl"
             style={{ "--delay": "0.06s" } as React.CSSProperties}
           >
-            Close your rings.
+            Small steps, every week.
             <br />
-            <span className="text-zinc-500">Land the offer.</span>
+            <span className="text-zinc-500">Then the offer.</span>
           </h1>
           <p
             className="fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-zinc-400"
             style={{ "--delay": "0.12s" } as React.CSSProperties}
           >
-            Set a weekly goal, log every application in seconds, and watch your progress fill in from applied, to interview, to offer.
+            Set a weekly goal, log every application in seconds, and watch each one fill a tick on the way from applied, to interview, to offer.
           </p>
           <div
             className="fade-up mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
@@ -113,29 +116,34 @@ export default function Home() {
 
           {/* Product preview: the real components with sample data */}
           <div className="fade-up relative mx-auto mt-20 max-w-5xl" style={{ "--delay": "0.3s" } as React.CSSProperties}>
-            <div aria-hidden className="absolute -inset-x-10 -top-10 bottom-0 rounded-[48px] bg-[radial-gradient(closest-side,rgba(255,45,111,0.12),transparent)] blur-2xl" />
+            <div aria-hidden className="absolute -inset-x-10 -top-10 bottom-0 rounded-[48px] bg-[radial-gradient(closest-side,rgba(157,123,255,0.12),transparent)] blur-2xl" />
             <ProductPreview />
           </div>
         </section>
 
-        {/* Three rings */}
+        {/* Three stages */}
         <section className="mx-auto max-w-6xl px-6 py-24">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-medium text-zinc-500">How it works</p>
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">Three rings. One goal.</h2>
+            <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">Three goals. One offer.</h2>
             <p className="mt-4 text-lg text-zinc-400">
-              Job hunting is a numbers game you can actually win. Each ring tracks one stage, so you always know what to do next.
+              Job hunting is a numbers game you can actually win. Each dial tracks one stage, so you always know what to do next.
             </p>
           </div>
           <div className="mt-16 grid gap-4 md:grid-cols-3">
-            {RINGS.map((ring) => (
-              <div key={ring.name} className="rounded-3xl border border-white/6 bg-zinc-900/40 p-7">
-                <ActivityRings size={64} stroke={9} animate rings={[{ progress: ring.progress, color: ring.color }]} />
-                <p className="mt-6 text-sm font-semibold" style={{ color: ring.color }}>
-                  {ring.name}
+            {STAGES.map((stage) => (
+              <div key={stage.name} className="rounded-3xl border border-white/6 bg-zinc-900/40 p-7">
+                <GoalDial value={stage.value} goal={stage.goal} color={stage.color} size={72} stroke={6} animate>
+                  <span className="text-sm font-semibold tabular-nums text-white">
+                    {stage.value}
+                    <span className="text-zinc-500">/{stage.goal}</span>
+                  </span>
+                </GoalDial>
+                <p className="mt-6 text-sm font-semibold" style={{ color: stage.color }}>
+                  {stage.name}
                 </p>
-                <h3 className="mt-1 text-lg font-semibold text-white">{ring.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-zinc-400">{ring.body}</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">{stage.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-zinc-400">{stage.body}</p>
               </div>
             ))}
           </div>
@@ -161,7 +169,7 @@ export default function Home() {
         {/* Closing CTA */}
         <section className="mx-auto max-w-6xl px-6 py-24">
           <div className="relative overflow-hidden rounded-[32px] border border-white/6 bg-zinc-900/40 px-8 py-16 text-center">
-            <div aria-hidden className="absolute left-1/2 top-0 h-64 w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(43,217,240,0.14),transparent)]" />
+            <div aria-hidden className="absolute left-1/2 top-0 h-64 w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(62,224,161,0.14),transparent)]" />
             <h2 className="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               Your next offer starts with one application.
             </h2>
@@ -202,43 +210,30 @@ function ProductPreview() {
       </div>
 
       <div className="grid gap-4 p-5 md:grid-cols-[1fr_1.55fr]">
-        {/* Rings card */}
-        <div className="rounded-2xl border border-white/6 bg-white/2 p-5">
-          <p className="text-sm font-medium text-zinc-200">Activity</p>
-          <div className="mt-5 flex items-center gap-6">
-            <ActivityRings
-              size={132}
-              stroke={15}
-              gap={2.5}
-              animate
-              rings={[
-                { progress: 0.8, color: RING_COLORS.apply },
-                { progress: 0.67, color: RING_COLORS.interview },
-                { progress: 1, color: RING_COLORS.offer },
-              ]}
-            />
-            <div className="space-y-3">
-              {[
-                ["Apply", "8", "10", RING_COLORS.apply],
-                ["Interview", "2", "3", RING_COLORS.interview],
-                ["Offer", "1", "1", RING_COLORS.offer],
-              ].map(([label, value, goal, color]) => (
-                <div key={label}>
-                  <p className="text-xs font-semibold" style={{ color }}>{label}</p>
-                  <p className="text-xl font-semibold tabular-nums tracking-tight" style={{ color }}>
-                    {value}
-                    <span className="text-sm text-zinc-600">/{goal}</span>
-                  </p>
-                </div>
-              ))}
-            </div>
+        {/* Goals card */}
+        <div className="rounded-2xl border border-white/6 bg-white/[0.02] p-5">
+          <p className="text-sm font-medium text-zinc-200">Goals</p>
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            {([
+              ["Apply", 8, 10, STAGE_COLORS.apply],
+              ["Interview", 2, 3, STAGE_COLORS.interview],
+              ["Offer", 1, 1, STAGE_COLORS.offer],
+            ] as const).map(([label, value, goal, color]) => (
+              <div key={label} className="flex flex-col items-center">
+                <GoalDial value={value} goal={goal} color={color} size={84} stroke={7} animate>
+                  <span className="text-lg font-semibold tabular-nums text-white">{value}</span>
+                </GoalDial>
+                <p className="mt-2 text-xs font-semibold" style={{ color }}>{label}</p>
+                <p className="text-[11px] tabular-nums text-zinc-500">of {goal}</p>
+              </div>
+            ))}
           </div>
           <div className="mt-5 flex h-14 items-end gap-1.5">
             {[2, 0, 1, 3, 1, 0, 2].map((n, i) => (
               <div
                 key={i}
                 className="flex-1 rounded-sm"
-                style={{ height: n ? `${(n / 3) * 100}%` : 3, background: n ? RING_COLORS.apply : "rgba(255,255,255,0.07)", opacity: i === 6 ? 1 : 0.75 }}
+                style={{ height: n ? `${(n / 3) * 100}%` : 3, background: n ? STAGE_COLORS.apply : "rgba(255,255,255,0.07)", opacity: i === 6 ? 1 : 0.75 }}
               />
             ))}
           </div>

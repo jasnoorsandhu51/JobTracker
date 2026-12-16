@@ -5,12 +5,12 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-/* The three ring colors are the whole palette: Apply, Interview, Offer.
+/* One color per stage is the whole palette: Apply, Interview, Offer.
    Everything else is grayscale so they stay meaningful. */
 @theme {
-  --color-apply: #ff2d6f;
-  --color-interview: #a3f03a;
-  --color-offer: #2bd9f0;
+  --color-apply: #9d7bff;
+  --color-interview: #ffb547;
+  --color-offer: #3ee0a1;
   --color-canvas: #09090b;
 }
 
@@ -33,21 +33,26 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
-/* Activity rings: draw in on first paint (landing), ease between values (dashboard). */
-@keyframes ring-draw {
+/* Goal dials: ticks change color one after another as progress moves,
+   and pop in on first paint where asked (landing page). */
+.dial-tick {
+  transition: stroke 0.35s ease;
+}
+
+@keyframes dial-tick-pop {
   from {
-    stroke-dashoffset: var(--ring-circumference);
+    opacity: 0;
   }
 }
 
-.ring-draw {
-  animation: ring-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--ring-delay, 0s);
+.dial-tick-pop {
+  animation: dial-tick-pop 0.4s ease-out both;
+  animation-delay: var(--tick-delay, 0s);
 }
 
-.ring-transition {
+.dial-arc {
   transition:
-    stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.3s ease;
 }
 

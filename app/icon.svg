@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#09090b"/>
-  <g fill="none" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)">
-    <circle cx="32" cy="32" r="23" stroke="#ff2d6f" stroke-opacity="0.18"/>
-    <circle cx="32" cy="32" r="23" stroke="#ff2d6f" stroke-dasharray="144.5" stroke-dashoffset="28.9"/>
-    <circle cx="32" cy="32" r="15.5" stroke="#a3f03a" stroke-opacity="0.18"/>
-    <circle cx="32" cy="32" r="15.5" stroke="#a3f03a" stroke-dasharray="97.4" stroke-dashoffset="36.5"/>
-    <circle cx="32" cy="32" r="8" stroke="#2bd9f0" stroke-opacity="0.18"/>
-    <circle cx="32" cy="32" r="8" stroke="#2bd9f0" stroke-dasharray="50.3" stroke-dashoffset="27.6"/>
+  <g fill="none" stroke-width="7.5" stroke-linecap="round">
+    <path d="M 37.38 12.74 A 20 20 0 0 1 45.99 17.71" stroke="#9d7bff"/>
+    <path d="M 51.37 27.03 A 20 20 0 0 1 51.37 36.97" stroke="#9d7bff"/>
+    <path d="M 45.99 46.29 A 20 20 0 0 1 37.38 51.26" stroke="#9d7bff"/>
+    <path d="M 26.62 51.26 A 20 20 0 0 1 18.01 46.29" stroke="#ffb547"/>
+    <path d="M 12.63 36.97 A 20 20 0 0 1 12.63 27.03" stroke="#ffb547"/>
+    <path d="M 18.01 17.71 A 20 20 0 0 1 26.62 12.74" stroke="#3ee0a1"/>
   </g>
 </svg>

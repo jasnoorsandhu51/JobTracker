@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { RING_COLORS, STATUSES, statusStyle } from '@/app/lib/status'
+import { STAGE_COLORS, STATUSES, statusStyle } from '@/app/lib/status'
 import { countByStatus, pipeline, type DatedApplication } from './insights'
 
 const RADIUS = 80
@@ -28,9 +28,9 @@ export default function StatsPanel({ apps }: { apps: DatedApplication[] }) {
     const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0)
 
     const funnel = [
-        { label: 'Sent', value: sent, note: '', color: RING_COLORS.apply },
-        { label: 'Reached interview', value: interviews, note: `${pct(interviews, sent)}% of sent`, color: RING_COLORS.interview },
-        { label: 'Offer received', value: offers, note: `${pct(offers, interviews)}% of interviews`, color: RING_COLORS.offer },
+        { label: 'Sent', value: sent, note: '', color: STAGE_COLORS.apply },
+        { label: 'Reached interview', value: interviews, note: `${pct(interviews, sent)}% of sent`, color: STAGE_COLORS.interview },
+        { label: 'Offer received', value: offers, note: `${pct(offers, interviews)}% of interviews`, color: STAGE_COLORS.offer },
     ]
 
     return (
