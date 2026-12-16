@@ -23,7 +23,7 @@ export async function signUp(page: Page, user: TestUser = newUser()): Promise<Te
     await page.getByLabel('Password').fill(user.password)
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page).toHaveURL('/dashboard')
-    await expect(page.getByText(`Welcome, ${user.firstName} ${user.lastName}!`)).toBeVisible()
+    await expect(page.getByRole('heading', { name: `Welcome, ${user.firstName} ${user.lastName}!` })).toBeVisible()
     return user
 }
 
@@ -38,14 +38,15 @@ export async function signIn(page: Page, user: TestUser) {
 type NewApplication = { company: string; role: string; status?: string; appliedAt?: string; notes?: string }
 
 export async function addApplication(page: Page, app: NewApplication) {
-    await page.getByRole('button', { name: 'Insert Entry' }).click()
+    await page.getByRole('button', { name: 'Add application' }).click()
     await page.getByLabel('New application company').fill(app.company)
     await page.getByLabel('New application position').fill(app.role)
     if (app.appliedAt) await page.getByLabel('New application date applied').fill(app.appliedAt)
     if (app.notes) await page.getByLabel('New application notes').fill(app.notes)
     if (app.status) {
-        // The draft row's status badge is the last one in the table.
-        await page.getByRole('button', { name: 'Applied', exact: true }).last().click()
+        const draft = page.getByRole('row').filter({ has: page.getByLabel('New application company') })
+        await draft.getByRole('button', { name: 'Applied', exact: true }).click()
+        // The status menu is rendered at the end of the page, after every row.
         await page.getByRole('button', { name: app.status, exact: true }).last().click()
     }
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -59,7 +60,7 @@ export function rowFor(page: Page, company: string) {
         .filter({ has: page.getByRole('button', { name: `Delete ${company} application`, exact: true }) })
 }
 
-/** The count next to "Insert Entry", e.g. "2 applications" or "1 of 2 applications". */
+/** The count above the table, e.g. "2 applications" or "1 of 2 applications". */
 export function applicationCount(page: Page) {
     return page.getByText(/^\d+( of \d+)? applications$/)
 }

@@ -6,7 +6,7 @@ export default defineConfig({
         include: ['app/**/*.test.ts'],
         coverage: {
             provider: 'v8',
-            include: ['app/dashboard/autoSaveQueue.ts', 'app/dashboard/tableUtils.ts'],
+            include: ['app/dashboard/autoSaveQueue.ts', 'app/dashboard/tableUtils.ts', 'app/dashboard/insights.ts'],
             reporter: ['text', 'html'],
         },
     },

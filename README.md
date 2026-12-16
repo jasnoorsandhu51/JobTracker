@@ -7,20 +7,20 @@ A modern job application tracking system built with Next.js, Supabase, and Tailw
 ## Features
 
 - **Application Management** - Track applications with company, position, status, dates, and notes
-- **Real-time Statistics** - Interactive pie chart visualizing application status distribution
+- **Activity Rings** - Weekly goals for applications, interviews and offers, with a streak and a 7-day trend
+- **Statistics** - Status breakdown and an applied → interview → offer funnel
 - **Custom Columns** - Add and reorder custom fields to match your workflow
 - **Auto-save** - Inline editing with automatic debounced saves
 - **Authentication** - Secure user accounts with Supabase Auth
-- **Animated UI** - Purple-themed gradient background with floating particles and mouse interactions
-- **Motivational Quotes** - Daily rotating quotes at the footer to keep you motivated
+- **Motivational Quotes** - A daily nudge under the greeting; click for another
 
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router, React 19, TypeScript)
 - **Database:** Supabase (PostgreSQL with Row Level Security)
-- **Styling:** TailwindCSS 4 with custom gradients and animations
+- **Styling:** TailwindCSS 4, dark theme with one accent color per pipeline stage
 - **Tables:** TanStack Table for advanced table functionality
-- **Fonts:** Rubik (300-900 weights) via next/font/google
+- **Fonts:** Geist and Geist Mono via next/font/google
 
 ## Getting Started
 
@@ -91,15 +91,18 @@ The image uses Next.js standalone output on `node:22-alpine` and runs as a non-r
 
 ```
 app/
+├── components/          # Shared UI: ActivityRings, Logo, AuthShell
 ├── dashboard/           # Main application dashboard
-│   ├── JobTrackerTable.tsx    # Core table with stats
-│   ├── GradientBackground.tsx # Animated background
-│   ├── QuoteFooter.tsx        # Motivational quotes
+│   ├── JobTrackerTable.tsx    # Inline-editable table, tabs, modals
+│   ├── Overview.tsx           # Activity rings, streak, response rate, last 7 days
+│   ├── StatsPanel.tsx         # Status donut and pipeline funnel
+│   ├── insights.ts            # Pure metrics behind the rings and stats (unit tested)
 │   └── actions.ts             # Server actions (CRUD)
+├── lib/status.ts        # Status list and the ring color for each stage
 ├── login/               # Authentication pages
 ├── signup/
 ├── lib/supabase/        # Supabase client config
-└── globals.css          # Global styles & custom scrollbar
+└── globals.css          # Theme tokens and ring animations
 proxy.ts                 # Refreshes the Supabase session before dashboard requests
 e2e/                     # Playwright end-to-end tests
 supabase/migrations/     # Database schema and RLS policies
@@ -122,8 +125,8 @@ supabase/migrations/     # Database schema and RLS policies
 ### Auto-save System
 Edits show immediately (optimistic UI) and are saved by a per-row queue (`app/dashboard/autoSaveQueue.ts`) after 1.5s without typing. The queue merges all of a row's edits into one write, runs a row's writes one at a time so they land in order, keeps and retries failed saves, and saves anything pending when the tab is hidden or closed. Over 500 simulated editing sessions it makes 90.2% fewer writes than saving every keystroke (`npm run measure:autosave`).
 
-### Statistics View
-Real-time pie chart calculates status distribution using SVG circles with `strokeDasharray`. Hover effects highlight segments and legend.
+### Activity Rings and Statistics
+Three rings, styled after fitness activity rings, track weekly goals: applications sent in the last 7 days, interviews landed, and offers received. Goals are editable and kept in localStorage. Next to them are a day streak, the response rate and a 7-day bar chart. The Stats tab shows a status donut and an applied → interview → offer funnel. All the numbers come from pure functions in `app/dashboard/insights.ts`, which have their own unit tests.
 
 ### Custom Columns
 Drag-to-reorder interface stores column configuration. Data persists in `custom_fields` JSONB column.

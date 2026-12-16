@@ -13,7 +13,7 @@ test('a new user starts with an empty table', async ({ page }) => {
 })
 
 test('adding an application requires company and position', async ({ page }) => {
-    await page.getByRole('button', { name: 'Insert Entry' }).click()
+    await page.getByRole('button', { name: 'Add application' }).click()
     await page.getByLabel('New application company').fill('Acme')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText('Please fill in Company and Position fields')).toBeVisible()
